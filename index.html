@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reto de Logística: Español - Francés</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f0f2f5; display: flex; flex-direction: column; align-items: center; padding: 20px; }
+        h1 { color: #2c3e50; margin-bottom: 10px; }
+        .instructions { margin-bottom: 20px; color: #555; }
+        .game-container { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; max-width: 900px; width: 100%; }
+        .card { background-color: white; border: 2px solid #3498db; border-radius: 8px; padding: 15px; text-align: center; cursor: pointer; transition: all 0.3s; display: flex; align-items: center; justify-content: center; min-height: 60px; font-weight: bold; font-size: 0.9em; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .card:hover { transform: translateY(-3px); box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
+        .card.selected { background-color: #3498db; color: white; }
+        .card.matched { background-color: #2ecc71; border-color: #27ae60; color: white; cursor: default; }
+        .card.error { background-color: #e74c3c; border-color: #c0392b; color: white; }
+        #controls { margin-top: 30px; }
+        button { padding: 10px 20px; font-size: 16px; cursor: pointer; background-color: #2c3e50; color: white; border: none; border-radius: 5px; }
+    </style>
+</head>
+<body>
+
+    <h1>Desafío de Vocabulario Logístico</h1>
+    <p class="instructions">Selecciona un término en español y su pareja correspondiente en francés.</p>
+
+    <div class="game-container" id="gameBoard"></div>
+
+    <div id="controls">
+        <button onclick="resetGame()">Reiniciar Juego</button>
+    </div>
+
+    <script>
+        const pairs = [
+            { es: "bidón", fr: "bidon" },
+            { es: "bulto, paquete", fr: "colis" },
+            { es: "buque oceánico", fr: "navire océanique" },
+            { es: "caja de embalaje", fr: "carton emballage carton" },
+            { es: "carga/descarga", fr: "empotage/dépotage" },
+            { es: "cargador, transportista", fr: "chargeur" },
+            { es: "compañía naviera", fr: "Compagnie de navigation" },
+            { es: "contenedor", fr: "conteneur" },
+            { es: "fletador", fr: "affréteur" },
+            { es: "hoja de ruta", fr: "feuille de route" },
+            { es: "paleta", fr: "palette" },
+            { es: "peso bruto", fr: "poids brut" },
+            { es: "terminal de mercancías", fr: "terminal del puerto" }
+        ];
+
+        let selectedCards = [];
+        let matchedCount = 0;
+
+        function createBoard() {
+            const board = document.getElementById('gameBoard');
+            board.innerHTML = '';
+            
+            // Crear lista plana de términos y mezclarlos
+            let elements = [];
+            pairs.forEach((pair, index) => {
+                elements.push({ text: pair.es, pairIndex: index, lang: 'es' });
+                elements.push({ text: pair.fr, pairIndex: index, lang: 'fr' });
+            });
+            
+            elements.sort(() => Math.random() - 0.5);
+
+            elements.forEach(item => {
+                const card = document.createElement('div');
+                card.classList.add('card');
+                card.innerText = item.text;
+                card.dataset.pairIndex = item.pairIndex;
+                card.onclick = () => selectCard(card);
+                board.appendChild(card);
+            });
+        }
+
+        function selectCard(card) {
+            if (card.classList.contains('matched') || selectedCards.includes(card)) return;
+
+            card.classList.add('selected');
+            selectedCards.push(card);
+
+            if (selectedCards.length === 2) {
+                checkMatch();
+            }
+        }
+
+        function checkMatch() {
+            const [card1, card2] = selectedCards;
+            
+            if (card1.dataset.pairIndex === card2.dataset.pairIndex) {
+                // ¡Acierto!
+                card1.classList.remove('selected');
+                card2.classList.remove('selected');
+                card1.classList.add('matched');
+                card2.classList.add('matched');
+                matchedCount++;
+                if (matchedCount === pairs.length) {
+                    setTimeout(() => alert('¡Felicidades! Has completado todos los términos.'), 500);
+                }
+            } else {
+                // Error
+                card1.classList.add('error');
+                card2.classList.add('error');
+                setTimeout(() => {
+                    card1.classList.remove('selected', 'error');
+                    card2.classList.remove('selected', 'error');
+                }, 800);
+            }
+            selectedCards = [];
+        }
+
+        function resetGame() {
+            matchedCount = 0;
+            selectedCards = [];
+            createBoard();
+        }
+
+        createBoard();
+    </script>
+</body>
+</html>
