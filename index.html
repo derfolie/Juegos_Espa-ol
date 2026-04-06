@@ -3,118 +3,153 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Reto de Logística: Español - Francés</title>
+    <title>Juego de Vocabulario: Hostelería</title>
     <style>
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f0f2f5; display: flex; flex-direction: column; align-items: center; padding: 20px; }
-        h1 { color: #2c3e50; margin-bottom: 10px; }
-        .instructions { margin-bottom: 20px; color: #555; }
-        .game-container { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; max-width: 900px; width: 100%; }
-        .card { background-color: white; border: 2px solid #3498db; border-radius: 8px; padding: 15px; text-align: center; cursor: pointer; transition: all 0.3s; display: flex; align-items: center; justify-content: center; min-height: 60px; font-weight: bold; font-size: 0.9em; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
-        .card:hover { transform: translateY(-3px); box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
-        .card.selected { background-color: #3498db; color: white; }
-        .card.matched { background-color: #2ecc71; border-color: #27ae60; color: white; cursor: default; }
-        .card.error { background-color: #e74c3c; border-color: #c0392b; color: white; }
-        #controls { margin-top: 30px; }
-        button { padding: 10px 20px; font-size: 16px; cursor: pointer; background-color: #2c3e50; color: white; border: none; border-radius: 5px; }
+        :root { --oro-lujo: #b08d57; --fondo: #f4f1ea; --blanco: #ffffff; --bloqueado: #cccccc; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: var(--fondo); color: #333; text-align: center; padding: 20px; }
+        h1 { color: var(--oro-lujo); text-transform: uppercase; letter-spacing: 2px; }
+        .instrucciones { background: var(--blanco); max-width: 800px; margin: 20px auto; padding: 20px; border-radius: 8px; border-left: 5px solid var(--oro-lujo); text-align: left; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .menu-niveles { display: flex; justify-content: center; gap: 10px; margin-bottom: 30px; flex-wrap: wrap; }
+        .btn-nivel { padding: 12px 20px; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; transition: 0.3s; background-color: var(--bloqueado); color: #666; cursor: not-allowed; }
+        .btn-nivel.desbloqueado { background-color: var(--oro-lujo); color: white; cursor: pointer; }
+        .btn-nivel.completado { background-color: #28a745; color: white; cursor: pointer; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; max-width: 1000px; margin: 0 auto; }
+        .card { background-color: var(--blanco); border: 2px solid var(--oro-lujo); padding: 15px; cursor: pointer; border-radius: 10px; min-height: 50px; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 0.95em; transition: all 0.2s; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+        .card:hover { transform: translateY(-3px); box-shadow: 0 6px 12px rgba(0,0,0,0.1); }
+        .selected { background-color: var(--oro-lujo) !important; color: white; }
+        .matched { visibility: hidden; pointer-events: none; }
+        #mensaje-exito { display: none; margin-top: 20px; color: #28a745; font-size: 1.5em; font-weight: bold; }
     </style>
 </head>
 <body>
 
-    <h1>Desafío de Vocabulario Logístico</h1>
-    <p class="instructions">Selecciona un término en español y su pareja correspondiente en francés.</p>
+    <h1>Juego de Vocabulario: Hostelería</h1>
 
-    <div class="game-container" id="gameBoard"></div>
-
-    <div id="controls">
-        <button onclick="resetGame()">Reiniciar Juego</button>
+    <div class="instrucciones">
+        <strong>Instrucciones:</strong>
+        <ol>
+            <li>Selecciona una categoría disponible (solo podrás avanzar en orden secuencial).</li>
+            <li>Encuentra la pareja correcta seleccionando un término en <strong>español</strong> y su traducción al <strong>francés</strong>.</li>
+            <li>Al completar una categoría, se desbloqueará automáticamente la siguiente en el menú superior.</li>
+        </ol>
     </div>
 
+    <div class="menu-niveles" id="menuNiveles">
+        <button class="btn-nivel desbloqueado" id="btn-0" onclick="cargarNivel(0)">1. Habitación</button>
+        <button class="btn-nivel" id="btn-1" onclick="cargarNivel(1)">2. Cuarto de Baño</button>
+        <button class="btn-nivel" id="btn-2" onclick="cargarNivel(2)">3. Servicios, Restaurante y Sala</button>
+        <button class="btn-nivel" id="btn-3" onclick="cargarNivel(3)">4. Cocina</button>
+    </div>
+
+    <div class="grid" id="gameGrid"></div>
+    <div id="mensaje-exito">¡Categoría completada con éxito!</div>
+
     <script>
-        const pairs = [
-            { es: "bidón", fr: "bidon" },
-            { es: "bulto, paquete", fr: "colis" },
-            { es: "buque oceánico", fr: "navire océanique" },
-            { es: "caja de embalaje", fr: "carton emballage carton" },
-            { es: "carga/descarga", fr: "empotage/dépotage" },
-            { es: "cargador, transportista", fr: "chargeur" },
-            { es: "compañía naviera", fr: "Compagnie de navigation" },
-            { es: "contenedor", fr: "conteneur" },
-            { es: "fletador", fr: "affréteur" },
-            { es: "hoja de ruta", fr: "feuille de route" },
-            { es: "paleta", fr: "palette" },
-            { es: "peso bruto", fr: "poids brut" },
-            { es: "terminal de mercancías", fr: "terminal del puerto" }
+        const categorias = [
+            { nombre: 'Habitación', pares: [
+                ["Cama", "Lit"], ["Escritorio", "Bureau"], ["Vestidor", "Dressing"], ["Cortinas", "Rideaux"],
+                ["Almohadas", "Oreillers"], ["Sofá", "Canapé"], ["Silla", "Chaise"], ["Espejo", "Miroir"],
+                ["Ventana", "Fenêtre"], ["Persiana", "Volet"], ["Alfombra", "Tapis"], ["Chimenea", "Cheminée"],
+                ["Mesa de centro", "Table basse"], ["Libros", "Livres"], ["Flores", "Fleurs"]
+            ]},
+            { nombre: 'Cuarto de Baño', pares: [
+                ["Lavabo", "Lavabo"], ["Ducha", "Douche"], ["Baño", "Toilette"], ["Bañera", "Baignoire"],
+                ["Grifo", "Robinet"], ["Toalla de baño", "Serviette de bain"], ["Cesta de ropa sucia", "Panière à linge sale"],
+                ["Armarios", "Placards"], ["Jabón", "Savon"]
+            ]},
+            { nombre: 'Servicios, Restaurante y Sala', pares: [
+                ["Recepción", "Réception"], ["Recepcionista", "Réceptionniste"], ["Restaurante", "Restaurant"],
+                ["Mesa", "Table"], ["Mantel", "Nappe"], ["Lámpara", "Lampe"], ["Camarero", "Serveur"],
+                ["Menú", "Menu"], ["Plato", "Assiette"], ["Copa", "Verre"], ["Barra", "Comptoir"],
+                ["Taburete", "Tabouret"], ["Botella", "Bouteille"], ["Bebida", "Boisson"], ["Estantería", "Étagère"]
+            ]},
+            { nombre: 'Cocina', pares: [
+                ["Productos frescos", "Produits frais"], ["Ingredientes", "Ingrédients"], ["Utensilios", "Ustensiles"],
+                ["Higiene", "Hygiène"], ["Equipo", "Équipement"], ["Uniforme de cocina", "Uniforme de cuisine"],
+                ["Verduras", "Légumes"], ["Superficie de trabajo", "Plan de travail"], ["Estación del chef", "Poste du chef"],
+                ["Refrigerador", "Réfrigérateur"], ["Horno", "Four"], ["Recipientes de almacenamiento", "Bacs de stockage"],
+                ["Pimentero", "Poivrier"], ["Salero", "Salière"], ["Delantal", "Tablier"], ["Gorro de chef", "Toque de chef"],
+                ["Cuchillos", "Couteaux"], ["Ollas y sartenes", "Casseroles et poêles"], ["Cucharón", "Louche"]
+            ]}
         ];
 
-        let selectedCards = [];
-        let matchedCount = 0;
+        let nivelDesbloqueado = 0;
+        let nivelActual = -1;
+        let primeraCarta = null;
+        let parejasEncontradas = 0;
 
-        function createBoard() {
-            const board = document.getElementById('gameBoard');
-            board.innerHTML = '';
-            
-            // Crear lista plana de términos y mezclarlos
-            let elements = [];
-            pairs.forEach((pair, index) => {
-                elements.push({ text: pair.es, pairIndex: index, lang: 'es' });
-                elements.push({ text: pair.fr, pairIndex: index, lang: 'fr' });
-            });
-            
-            elements.sort(() => Math.random() - 0.5);
-
-            elements.forEach(item => {
-                const card = document.createElement('div');
-                card.classList.add('card');
-                card.innerText = item.text;
-                card.dataset.pairIndex = item.pairIndex;
-                card.onclick = () => selectCard(card);
-                board.appendChild(card);
-            });
-        }
-
-        function selectCard(card) {
-            if (card.classList.contains('matched') || selectedCards.includes(card)) return;
-
-            card.classList.add('selected');
-            selectedCards.push(card);
-
-            if (selectedCards.length === 2) {
-                checkMatch();
+        function actualizarMenu() {
+            for (let i = 0; i < categorias.length; i++) {
+                const btn = document.getElementById(`btn-${i}`);
+                btn.className = 'btn-nivel';
+                if (i < nivelDesbloqueado) btn.classList.add('completado');
+                else if (i === nivelDesbloqueado) btn.classList.add('desbloqueado');
             }
         }
 
-        function checkMatch() {
-            const [card1, card2] = selectedCards;
+        function cargarNivel(index) {
+            if (index > nivelDesbloqueado) return;
             
-            if (card1.dataset.pairIndex === card2.dataset.pairIndex) {
-                // ¡Acierto!
-                card1.classList.remove('selected');
-                card2.classList.remove('selected');
-                card1.classList.add('matched');
-                card2.classList.add('matched');
-                matchedCount++;
-                if (matchedCount === pairs.length) {
-                    setTimeout(() => alert('¡Felicidades! Has completado todos los términos.'), 500);
-                }
+            nivelActual = index;
+            parejasEncontradas = 0;
+            primeraCarta = null;
+            document.getElementById('mensaje-exito').style.display = 'none';
+            const grid = document.getElementById('gameGrid');
+            grid.innerHTML = '';
+
+            let cartas = [];
+            categorias[index].pares.forEach(par => {
+                cartas.push({ texto: par[0], id: par[0] });
+                cartas.push({ texto: par[1], id: par[0] });
+            });
+
+            cartas.sort(() => Math.random() - 0.5);
+
+            cartas.forEach(carta => {
+                const div = document.createElement('div');
+                div.className = 'card';
+                div.innerText = carta.texto;
+                div.onclick = () => manejarClick(div, carta);
+                grid.appendChild(div);
+            });
+        }
+
+        function manejarClick(div, carta) {
+            if (div.classList.contains('matched') || div === primeraCarta) return;
+            div.classList.add('selected');
+
+            if (!primeraCarta) {
+                primeraCarta = div;
+                primeraCarta.datos = carta;
             } else {
-                // Error
-                card1.classList.add('error');
-                card2.classList.add('error');
-                setTimeout(() => {
-                    card1.classList.remove('selected', 'error');
-                    card2.classList.remove('selected', 'error');
-                }, 800);
+                if (primeraCarta.datos.id === carta.id) {
+                    setTimeout(() => {
+                        primeraCarta.classList.add('matched');
+                        div.classList.add('matched');
+                        parejasEncontradas++;
+                        primeraCarta = null;
+                        if (parejasEncontradas === categorias[nivelActual].pares.length) finalNivel();
+                    }, 400);
+                } else {
+                    setTimeout(() => {
+                        primeraCarta.classList.remove('selected');
+                        div.classList.remove('selected');
+                        primeraCarta = null;
+                    }, 700);
+                }
             }
-            selectedCards = [];
         }
 
-        function resetGame() {
-            matchedCount = 0;
-            selectedCards = [];
-            createBoard();
+        function finalNivel() {
+            document.getElementById('mensaje-exito').style.display = 'block';
+            if (nivelActual === nivelDesbloqueado && nivelDesbloqueado < categorias.length - 1) {
+                nivelDesbloqueado++;
+                actualizarMenu();
+            }
         }
 
-        createBoard();
+        actualizarMenu();
+        cargarNivel(0);
     </script>
 </body>
 </html>
